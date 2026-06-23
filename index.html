@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>RankReady — NEET prep, on track</title>
+<meta name="description" content="A working prep companion for NEET aspirants: live exam countdown, NCERT syllabus tracker, an OMR question bank with negative marking, and a focus timer — all in one dashboard." />
+<meta name="theme-color" content="#FBF6EE" />
+<!-- Branded inline favicon (3 OMR bubbles) — no separate file needed, kills the favicon 404 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B1A17'/%3E%3Ccircle cx='20' cy='32' r='8' fill='%234D63D8'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23EFA033'/%3E%3Ccircle cx='44' cy='32' r='8' fill='%232E9E6B'/%3E%3C/svg%3E" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B1A17'/%3E%3Ccircle cx='20' cy='32' r='8' fill='%234D63D8'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23EFA033'/%3E%3Ccircle cx='44' cy='32' r='8' fill='%232E9E6B'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  /* ---------- design tokens ---------- */
+  :root{
+    --paper:#FBF6EE;          /* warm cream */
+    --paper-deep:#F4EADB;     /* gradient base */
+    --surface:#FFFFFF;
+    --ink:#1B1A17;            /* warm near-black */
+    --muted:#6E6557;
+    --line:#EBE1D0;
+    --line-soft:#F1EADD;
+
+    --honey:#EFA033;          /* brand accent */
+    --honey-deep:#D9821A;     /* accent text on light */
+    --honey-soft:#FCEACB;
+
+    --physics:#4D63D8;        /* indigo */
+    --chem:#D9622B;           /* terracotta */
+    --bio:#2E9E6B;            /* green */
+    --urgent:#D9622B;         /* negative marking / countdown urgency */
+    --ok:#2E9E6B;
+
+    --shadow-sm:0 1px 2px rgba(27,26,23,.05);
+    --shadow:0 2px 6px rgba(27,26,23,.05), 0 18px 50px rgba(27,26,23,.10);
+    --radius:18px;
+    --display:"Bricolage Grotesque", system-ui, sans-serif;
+    --body:"Inter", system-ui, sans-serif;
+    --mono:"JetBrains Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; color:var(--ink); font-family:var(--body); font-size:16px; line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(1100px 520px at 78% -8%, var(--honey-soft) 0%, transparent 60%),
+      linear-gradient(180deg, var(--paper) 0%, var(--paper-deep) 100%);
+    background-attachment:fixed;
+  }
+  h1,h2,h3{font-family:var(--display); font-weight:800; letter-spacing:-.02em; margin:0;}
+  button{font-family:inherit; cursor:pointer;}
+  a{color:inherit;}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky; top:0; z-index:50; background:rgba(251,246,238,.78); backdrop-filter:blur(12px); border-bottom:1px solid var(--line);}
+  .topbar-in{max-width:1140px; margin:0 auto; padding:14px 24px; display:flex; align-items:center; justify-content:space-between; gap:16px;}
+  .brand{display:flex; align-items:center; gap:11px; font-family:var(--display); font-weight:800; font-size:19px; letter-spacing:-.01em;}
+  .brand .glyph{display:flex; gap:3px;}
+  .brand .glyph i{width:11px; height:11px; border-radius:50%; border:2.5px solid var(--ink); display:block;}
+  .brand .glyph i:nth-child(1){background:var(--physics); border-color:var(--physics);}
+  .brand .glyph i:nth-child(2){background:var(--honey); border-color:var(--honey);}
+  .brand .glyph i:nth-child(3){background:var(--bio); border-color:var(--bio);}
+  .brand b{color:var(--honey-deep);}
+  .countchip{display:inline-flex; align-items:center; gap:8px; font-family:var(--mono); font-size:13px; padding:8px 14px; border-radius:999px; background:var(--surface); border:1px solid var(--line); box-shadow:var(--shadow-sm); white-space:nowrap;}
+  .countchip .dot{width:8px; height:8px; border-radius:50%; background:var(--urgent); animation:pulse 1.8s infinite;}
+  .countchip b{color:var(--ink); font-weight:700;}
+  @keyframes pulse{0%,100%{opacity:1;} 50%{opacity:.35;}}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:1140px; margin:0 auto; padding:0 24px;}
+
+  /* ---------- hero ---------- */
+  .hero{padding:58px 0 30px;}
+  .hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:48px; align-items:center;}
+  @media(max-width:900px){.hero-grid{grid-template-columns:1fr; gap:34px;}}
+
+  .eyebrow{display:inline-flex; align-items:center; gap:9px; font-size:13px; font-weight:600; color:var(--muted); background:var(--surface); border:1px solid var(--line); padding:7px 14px; border-radius:999px; box-shadow:var(--shadow-sm);}
+  .eyebrow .dot{width:7px; height:7px; border-radius:50%; background:var(--honey); animation:pulse 1.8s infinite;}
+  .hero h1{font-size:clamp(40px,6.4vw,68px); line-height:.98; margin:22px 0 0;}
+  .hero h1 .hl{color:var(--honey-deep);}
+  .hero .lead{margin:22px 0 0; max-width:480px; font-size:17px; color:var(--muted);}
+  .hero-cta{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:28px;}
+  .btn{padding:13px 24px; border-radius:12px; border:none; font-weight:600; font-size:15px; transition:transform .12s, box-shadow .12s;}
+  .btn-primary{background:var(--honey); color:#241a08; box-shadow:0 6px 18px rgba(239,160,51,.4);}
+  .btn-primary:hover{transform:translateY(-1px);}
+  .btn-ghost{background:transparent; border:1px solid var(--line); color:var(--ink);}
+  .btn:focus-visible{outline:3px solid var(--physics); outline-offset:2px;}
+  .datepick{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted);}
+  .datepick input{font-family:var(--mono); font-size:13px; padding:8px 11px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink);}
+
+  /* ---------- hero live dashboard ---------- */
+  .dash-stage{position:relative;}
+  .dash{position:relative; background:var(--surface); border:1px solid var(--line); border-radius:22px; box-shadow:var(--shadow); padding:20px; z-index:2;}
+  .dash-bar{display:flex; align-items:center; gap:7px; margin-bottom:18px;}
+  .dash-bar .tl{display:flex; gap:6px;}
+  .dash-bar .tl i{width:11px; height:11px; border-radius:50%; display:block; background:var(--line);}
+  .dash-bar .tl i:nth-child(1){background:#E9695B;} .dash-bar .tl i:nth-child(2){background:#F0B429;} .dash-bar .tl i:nth-child(3){background:#3FB57E;}
+  .dash-bar .label{margin-left:6px; font-size:13px; font-weight:600; color:var(--muted);}
+  .dash-bar .live{margin-left:auto; font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--ok); display:inline-flex; align-items:center; gap:5px;}
+  .dash-bar .live::before{content:""; width:6px; height:6px; border-radius:50%; background:var(--ok); animation:pulse 1.8s infinite;}
+
+  .dash-grid{display:grid; grid-template-columns:1.2fr 1fr; gap:14px;}
+  .tile{border:1px solid var(--line-soft); border-radius:14px; padding:16px;}
+  .tile .cap{font-size:12px; color:var(--muted); font-weight:600;}
+  .tile .big{font-family:var(--display); font-weight:800; font-size:46px; line-height:.95; margin-top:6px;}
+  .tile .big small{font-size:15px; color:var(--muted); font-weight:600; font-family:var(--body);}
+  .tile.span{grid-column:1 / -1;}
+
+  .ringrow{display:flex; align-items:center; gap:14px;}
+  .ringrow .ring{position:relative; width:64px; height:64px; flex:0 0 auto;}
+  .ringrow .ring svg{transform:rotate(-90deg);}
+  .ringrow .ring .pct{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:14px; font-weight:700;}
+  .ringrow .meta .cap{font-size:12px; color:var(--muted); font-weight:600;}
+  .ringrow .meta .n{font-family:var(--mono); font-size:13px; color:var(--ink); margin-top:2px;}
+
+  .subjbars{display:grid; gap:9px; margin-top:4px;}
+  .subjbars .row{display:flex; align-items:center; gap:10px; font-size:12.5px;}
+  .subjbars .nm{width:74px; color:var(--muted); font-weight:600;}
+  .subjbars .track{flex:1; height:8px; border-radius:999px; background:var(--line-soft); overflow:hidden;}
+  .subjbars .track i{display:block; height:100%;}
+  .subjbars .vv{font-family:var(--mono); width:36px; text-align:right; color:var(--ink);}
+
+  .toast{position:absolute; right:-10px; bottom:-18px; z-index:3; background:var(--surface); border:1px solid var(--line); border-radius:13px; box-shadow:var(--shadow); padding:11px 15px; display:flex; align-items:center; gap:9px; font-size:13px; font-weight:600;}
+  .toast .ic{width:24px; height:24px; border-radius:8px; background:var(--honey-soft); color:var(--honey-deep); display:grid; place-items:center; font-weight:800;}
+  @media(max-width:520px){.toast{position:static; margin-top:14px;}}
+
+  /* ---------- section tabs ---------- */
+  .tabs{display:inline-flex; gap:5px; padding:5px; background:var(--surface); border:1px solid var(--line); border-radius:999px; margin:46px auto 26px; box-shadow:var(--shadow-sm);}
+  .tabsrow{display:flex; justify-content:center;}
+  .tab{padding:10px 20px; border-radius:999px; border:none; background:transparent; color:var(--muted); font-weight:600; font-size:14px; transition:all .15s;}
+  .tab[aria-selected="true"]{background:var(--ink); color:var(--paper);}
+  .tab:focus-visible{outline:3px solid var(--physics); outline-offset:2px;}
+
+  .panel{display:none; padding-bottom:84px;}
+  .panel.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  .section-head{text-align:center; margin:0 auto 24px; max-width:560px;}
+  .section-head h2{font-size:30px;}
+  .section-head p{color:var(--muted); margin:8px 0 0; font-size:15px;}
+
+  /* ---------- cards ---------- */
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm);}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:18px;}
+  @media(max-width:860px){.grid3{grid-template-columns:1fr;}}
+
+  /* subject card */
+  .subj{padding:22px; --c:var(--physics);}
+  .subj-head{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px;}
+  .subj-title{display:flex; align-items:center; gap:10px;}
+  .subj-dot{width:12px; height:12px; border-radius:50%; background:var(--c);}
+  .subj-title h3{font-size:19px; font-weight:700;}
+  .ring{position:relative; width:52px; height:52px;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .pct{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-size:12px; font-weight:700;}
+  .chapters{list-style:none; margin:0; padding:0; max-height:308px; overflow:auto;}
+  .chapters li{display:flex; align-items:center; gap:11px; padding:9px 2px; border-bottom:1px solid var(--line-soft); font-size:14px;}
+  .chapters li:last-child{border-bottom:none;}
+  .omr{flex:0 0 auto; width:22px; height:22px; border-radius:50%; border:2px solid var(--c); background:transparent; display:grid; place-items:center; transition:all .12s;}
+  .omr[aria-pressed="true"]{background:var(--c);}
+  .omr[aria-pressed="true"]::after{content:""; width:8px; height:8px; border-radius:50%; background:#fff;}
+  .omr:focus-visible{outline:3px solid var(--ink); outline-offset:2px;}
+  .chap-name{transition:color .12s, opacity .12s;}
+  li.done .chap-name{color:var(--muted); text-decoration:line-through; opacity:.7;}
+  .chap-tag{margin-left:auto; font-family:var(--mono); font-size:10px; color:var(--muted); border:1px solid var(--line); border-radius:6px; padding:1px 6px;}
+
+  .overall{display:flex; align-items:center; justify-content:space-between; gap:16px; padding:20px 24px; margin-top:18px; flex-wrap:wrap;}
+  .overall .stat{font-family:var(--mono);}
+  .overall .stat b{font-family:var(--display); font-size:28px; font-weight:800;}
+  .barwrap{flex:1; min-width:200px; height:12px; border-radius:999px; background:var(--line-soft); overflow:hidden; display:flex;}
+  .barwrap i{height:100%; display:block;}
+
+  /* ---------- question bank ---------- */
+  .quiz-top{display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; margin-bottom:14px;}
+  .scoring{font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .scoring b{color:var(--ok);} .scoring i{color:var(--urgent); font-style:normal;}
+  .filterbar{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:18px;}
+  .filt{padding:8px 16px; border-radius:999px; border:1px solid var(--line); background:var(--surface); color:var(--muted); font-weight:600; font-size:13px;}
+  .filt[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .filt:focus-visible{outline:3px solid var(--physics); outline-offset:2px;}
+  .q{padding:22px 24px; border-bottom:1px solid var(--line);}
+  .q:last-of-type{border-bottom:none;}
+  .q .qnum{font-family:var(--mono); font-size:12px; color:var(--muted);}
+  .q .qsub{font-family:var(--mono); font-size:10px; letter-spacing:.08em; text-transform:uppercase; padding:2px 7px; border-radius:6px; color:#fff;}
+  .q .qtext{font-size:16px; font-weight:500; margin:10px 0 16px;}
+  .opts{display:grid; gap:9px;}
+  @media(min-width:560px){.opts{grid-template-columns:1fr 1fr;}}
+  .opt{display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface); text-align:left; font-size:14px; color:var(--ink); transition:all .12s;}
+  .opt .bub{flex:0 0 auto; width:26px; height:26px; border-radius:50%; border:2px solid var(--muted); display:grid; place-items:center; font-family:var(--mono); font-weight:700; font-size:12px; color:var(--muted);}
+  .opt[aria-pressed="true"]{border-color:var(--ink); background:#FAF7F1;}
+  .opt[aria-pressed="true"] .bub{background:var(--ink); color:#fff; border-color:var(--ink);}
+  .opt:focus-visible{outline:3px solid var(--physics); outline-offset:2px;}
+  .opt.correct{border-color:var(--ok); background:#ECF7F0;} .opt.correct .bub{background:var(--ok); border-color:var(--ok); color:#fff;}
+  .opt.wrong{border-color:var(--urgent); background:#FBEDE6;} .opt.wrong .bub{background:var(--urgent); border-color:var(--urgent); color:#fff;}
+  .explain{margin-top:13px; font-size:13.5px; color:var(--muted); border-left:3px solid var(--honey); padding:4px 0 4px 13px; display:none;}
+  .explain.show{display:block;}
+  .explain b{color:var(--ink);}
+  .quiz-actions{display:flex; gap:12px; align-items:center; padding:20px 24px; flex-wrap:wrap;}
+  .result{display:none; padding:22px 24px; align-items:center; gap:20px; flex-wrap:wrap; border-bottom:1px solid var(--line);}
+  .result.show{display:flex;}
+  .result .scorebig{font-family:var(--display); font-weight:800; font-size:46px; line-height:1;}
+  .result .smeta{font-family:var(--mono); font-size:13px; color:var(--muted);}
+  .result .smeta b{color:var(--ink);}
+
+  /* ---------- timer ---------- */
+  .timer-card{max-width:460px; margin:0 auto; padding:38px 30px; text-align:center;}
+  .timer-mode{display:inline-flex; gap:6px; padding:5px; background:var(--line-soft); border-radius:999px; margin-bottom:26px;}
+  .timer-mode button{padding:9px 18px; border-radius:999px; border:none; background:transparent; font-weight:600; font-size:14px; color:var(--muted);}
+  .timer-mode button[aria-selected="true"]{background:var(--surface); color:var(--ink); box-shadow:var(--shadow-sm);}
+  .tdial{position:relative; width:230px; height:230px; margin:0 auto 26px;}
+  .tdial svg{transform:rotate(-90deg);}
+  .tdial .ttime{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--mono); font-weight:700; font-size:52px; letter-spacing:-.02em;}
+  .tcontrols{display:flex; gap:12px; justify-content:center;}
+  .sessions{margin-top:24px; font-family:var(--mono); font-size:13px; color:var(--muted);}
+  .sessions b{color:var(--ink);}
+
+  footer{border-top:1px solid var(--line); padding:26px 0; color:var(--muted); font-size:13px;}
+  footer .wrap{display:flex; justify-content:space-between; gap:14px; flex-wrap:wrap;}
+
+  @media(prefers-reduced-motion:reduce){*{animation:none !important; transition:none !important; scroll-behavior:auto;}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="glyph"><i></i><i></i><i></i></span>
+      Rank<b>Ready</b>
+    </div>
+    <div class="countchip"><span class="dot"></span><span id="topcount">— days to NEET</span></div>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow"><span class="dot"></span>Your NEET prep, on track</span>
+      <h1>Don't just study.<br><span class="hl">Track the rank.</span></h1>
+      <p class="lead">One workspace for serious aspirants — see your countdown, finish the NCERT syllabus chapter by chapter, drill the OMR question bank with real negative marking, and guard your focus blocks.</p>
+      <div class="hero-cta">
+        <button class="btn btn-primary" id="ctaPractise">Start practising</button>
+        <label class="datepick">Exam date: <input type="date" id="examDate" /></label>
+      </div>
+    </div>
+
+    <!-- live dashboard (real numbers) -->
+    <div class="dash-stage">
+      <div class="dash">
+        <div class="dash-bar">
+          <span class="tl"><i></i><i></i><i></i></span>
+          <span class="label">Your prep dashboard</span>
+          <span class="live">live</span>
+        </div>
+        <div class="dash-grid">
+          <div class="tile">
+            <div class="cap">Days to NEET</div>
+            <div class="big" id="dDays">—</div>
+          </div>
+          <div class="tile">
+            <div class="cap">Overall syllabus</div>
+            <div class="ringrow" style="margin-top:8px;">
+              <div class="ring" id="dRing"></div>
+              <div class="meta"><div class="cap">chapters done</div><div class="n" id="dChaps">0 / 0</div></div>
+            </div>
+          </div>
+          <div class="tile span">
+            <div class="cap" style="margin-bottom:8px;">Subject progress</div>
+            <div class="subjbars" id="dSubj"></div>
+          </div>
+          <div class="tile">
+            <div class="cap">Best score</div>
+            <div class="big" id="dBest">—<small id="dBestMax"></small></div>
+          </div>
+          <div class="tile">
+            <div class="cap">Focus sessions today</div>
+            <div class="big" id="dSess">0</div>
+          </div>
+        </div>
+      </div>
+      <div class="toast"><span class="ic">✓</span><span id="dToast">Start mapping your syllabus</span></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap">
+  <div class="tabsrow">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" aria-selected="true" data-panel="syllabus">Syllabus tracker</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="practice">Question bank</button>
+      <button class="tab" role="tab" aria-selected="false" data-panel="focus">Focus timer</button>
+    </div>
+  </div>
+
+  <!-- ===== SYLLABUS ===== -->
+  <section class="panel active" id="syllabus" role="tabpanel">
+    <div class="section-head">
+      <h2>NCERT syllabus tracker</h2>
+      <p>Fill a bubble when a chapter is done — just like an OMR sheet. Everything saves automatically.</p>
+    </div>
+    <div class="grid3" id="subjectGrid"></div>
+    <div class="card overall">
+      <div class="stat">Overall <b id="overallPct">0%</b></div>
+      <div class="barwrap" id="overallBar"></div>
+      <div class="stat" id="overallCount">0 / 0 chapters</div>
+    </div>
+  </section>
+
+  <!-- ===== QUESTION BANK ===== -->
+  <section class="panel" id="practice" role="tabpanel">
+    <div class="section-head">
+      <h2>OMR question bank</h2>
+      <p>Pick a subject, mark one bubble per question, then submit your sheet.</p>
+    </div>
+    <div class="filterbar" id="filterBar" role="group" aria-label="Filter by subject"></div>
+    <div id="mockTimer" style="display:none; align-items:center; gap:10px; justify-content:center; margin:-4px auto 16px; padding:9px 16px; max-width:max-content; border:1px solid var(--line); border-radius:999px; background:var(--surface); box-shadow:var(--shadow-sm); font-size:13px;"><span>⏱ Mock test in progress</span><b id="mockTime" style="font-family:var(--mono); color:var(--urgent);">00:00</b><span style="color:var(--muted)">left</span></div>
+    <div class="card">
+      <div class="quiz-top" style="padding:18px 24px 0;">
+        <span class="scoring">Scoring &nbsp;<b>+4 correct</b> &nbsp;<i>−1 wrong</i>&nbsp; 0 skipped</span>
+        <span class="scoring" id="bestScore"></span>
+      </div>
+      <div class="result" id="result"></div>
+      <div id="quizList"></div>
+      <div class="quiz-actions">
+        <button class="btn btn-primary" id="submitQuiz">Submit sheet</button>
+        <button class="btn btn-ghost" id="resetQuiz">New attempt</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOCUS TIMER ===== -->
+  <section class="panel" id="focus" role="tabpanel">
+    <div class="section-head">
+      <h2>Focus timer</h2>
+      <p>Pomodoro-style blocks. Deep work, then a real break — no half-studying.</p>
+    </div>
+    <div class="card timer-card">
+      <div class="timer-mode" id="timerMode">
+        <button data-min="25" aria-selected="true">Study · 25</button>
+        <button data-min="5" aria-selected="false">Break · 5</button>
+        <button data-min="50" aria-selected="false">Deep · 50</button>
+      </div>
+      <div class="tdial">
+        <svg width="230" height="230" viewBox="0 0 230 230">
+          <circle cx="115" cy="115" r="104" fill="none" stroke="#EFE7D8" stroke-width="14"/>
+          <circle id="tprog" cx="115" cy="115" r="104" fill="none" stroke="var(--honey)" stroke-width="14" stroke-linecap="round" stroke-dasharray="653.45" stroke-dashoffset="0"/>
+        </svg>
+        <div class="ttime" id="ttime">25:00</div>
+      </div>
+      <div class="tcontrols">
+        <button class="btn btn-primary" id="tStart">Start</button>
+        <button class="btn btn-ghost" id="tReset">Reset</button>
+      </div>
+      <div class="sessions">Study sessions today: <b id="sessionCount">0</b></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>RankReady · a working companion, not a distraction.</span>
+    <span>Physics · Chemistry · Biology</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   Safe storage (works hosted/downloaded; falls back in sandbox)
+   ============================================================ */
+const Store = (() => {
+  let ok=false; const mem={};
+  try{ localStorage.setItem("__t","1"); localStorage.removeItem("__t"); ok=true; }catch(e){ ok=false; }
+  return {
+    get(k){ try{ return ok?localStorage.getItem(k):(mem[k]??null); }catch(e){ return mem[k]??null; } },
+    set(k,v){ try{ ok?localStorage.setItem(k,v):(mem[k]=v); }catch(e){ mem[k]=v; } }
+  };
+})();
+const j={ get:(k,d)=>{ const v=Store.get(k); try{ return v?JSON.parse(v):d; }catch(e){ return d; } },
+          set:(k,v)=>Store.set(k,JSON.stringify(v)) };
+
+/* ============================================================
+   SYLLABUS DATA — NCERT Class 11 & 12
+   ============================================================ */
+const SUBJECTS=[
+  { key:"physics", name:"Physics", color:"var(--physics)", chapters:[
+    {t:"Units & Measurements",c:"11"},{t:"Motion in a Straight Line",c:"11"},{t:"Motion in a Plane",c:"11"},
+    {t:"Laws of Motion",c:"11"},{t:"Work, Energy & Power",c:"11"},{t:"Rotational Motion",c:"11"},
+    {t:"Gravitation",c:"11"},{t:"Solids & Fluids",c:"11"},{t:"Thermodynamics",c:"11"},
+    {t:"Kinetic Theory of Gases",c:"11"},{t:"Oscillations & Waves",c:"11"},
+    {t:"Electrostatics",c:"12"},{t:"Current Electricity",c:"12"},{t:"Magnetism",c:"12"},
+    {t:"EMI & Alternating Current",c:"12"},{t:"Electromagnetic Waves",c:"12"},{t:"Optics",c:"12"},
+    {t:"Dual Nature of Matter",c:"12"},{t:"Atoms & Nuclei",c:"12"},{t:"Semiconductor Electronics",c:"12"},
+  ]},
+  { key:"chem", name:"Chemistry", color:"var(--chem)", chapters:[
+    {t:"Basic Concepts of Chemistry",c:"11"},{t:"Structure of Atom",c:"11"},{t:"Classification & Periodicity",c:"11"},
+    {t:"Chemical Bonding",c:"11"},{t:"Thermodynamics",c:"11"},{t:"Equilibrium",c:"11"},
+    {t:"Redox Reactions",c:"11"},{t:"Organic Chemistry — Basics",c:"11"},{t:"Hydrocarbons",c:"11"},
+    {t:"Solutions",c:"12"},{t:"Electrochemistry",c:"12"},{t:"Chemical Kinetics",c:"12"},
+    {t:"d- & f-Block Elements",c:"12"},{t:"Coordination Compounds",c:"12"},{t:"Haloalkanes & Haloarenes",c:"12"},
+    {t:"Alcohols, Phenols & Ethers",c:"12"},{t:"Aldehydes, Ketones & Acids",c:"12"},{t:"Amines",c:"12"},{t:"Biomolecules",c:"12"},
+  ]},
+  { key:"bio", name:"Biology", color:"var(--bio)", chapters:[
+    {t:"Living World & Classification",c:"11"},{t:"Plant & Animal Kingdom",c:"11"},{t:"Morphology & Anatomy of Plants",c:"11"},
+    {t:"Organisation in Animals",c:"11"},{t:"Cell: Unit of Life",c:"11"},{t:"Biomolecules & Cell Cycle",c:"11"},
+    {t:"Photosynthesis & Respiration",c:"11"},{t:"Plant Growth & Development",c:"11"},{t:"Breathing, Circulation, Excretion",c:"11"},
+    {t:"Locomotion & Neural Control",c:"11"},{t:"Chemical Coordination",c:"11"},
+    {t:"Reproduction in Organisms",c:"12"},{t:"Human Reproduction & Health",c:"12"},{t:"Principles of Inheritance",c:"12"},
+    {t:"Molecular Basis of Inheritance",c:"12"},{t:"Evolution",c:"12"},{t:"Human Health & Disease",c:"12"},
+    {t:"Microbes & Biotechnology",c:"12"},{t:"Ecosystem & Biodiversity",c:"12"},
+  ]},
+];
+let doneState=j.get("rr_syllabus",{});
+
+function ringSVG(color,pct,size,sw){
+  const r=(size/2)-sw, c=2*Math.PI*r, off=c*(1-pct/100);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="#EFE7D8" stroke-width="${sw}"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+  </svg>`;
+}
+
+function renderSyllabus(){
+  const grid=document.getElementById("subjectGrid"); grid.innerHTML="";
+  let totalDone=0,totalAll=0;
+  SUBJECTS.forEach(s=>{
+    const done=s.chapters.filter((_,i)=>doneState[`${s.key}-${i}`]).length;
+    const pct=Math.round(done/s.chapters.length*100);
+    totalDone+=done; totalAll+=s.chapters.length;
+    const lis=s.chapters.map((ch,i)=>{
+      const id=`${s.key}-${i}`, on=!!doneState[id];
+      return `<li class="${on?'done':''}" data-id="${id}">
+        <button class="omr" aria-pressed="${on}" aria-label="Mark ${ch.t} ${on?'not done':'done'}"></button>
+        <span class="chap-name">${ch.t}</span><span class="chap-tag">Class ${ch.c}</span></li>`;
+    }).join("");
+    grid.insertAdjacentHTML("beforeend",`
+      <div class="card subj" style="--c:${s.color}">
+        <div class="subj-head">
+          <div class="subj-title"><span class="subj-dot"></span><h3>${s.name}</h3></div>
+          <div class="ring">${ringSVG(s.color,pct,52,5)}<span class="pct">${pct}%</span></div>
+        </div>
+        <ul class="chapters">${lis}</ul>
+      </div>`);
+  });
+  grid.querySelectorAll(".omr").forEach(btn=>{
+    btn.addEventListener("click",()=>{
+      const id=btn.closest("li").dataset.id;
+      doneState[id]=!doneState[id]; j.set("rr_syllabus",doneState);
+      renderSyllabus(); updateDashboard();
+    });
+  });
+  const opct=totalAll?Math.round(totalDone/totalAll*100):0;
+  document.getElementById("overallPct").textContent=opct+"%";
+  document.getElementById("overallCount").textContent=`${totalDone} / ${totalAll} chapters`;
+  document.getElementById("overallBar").innerHTML=SUBJECTS.map(s=>{
+    const done=s.chapters.filter((_,i)=>doneState[`${s.key}-${i}`]).length;
+    const w=totalAll?(done/totalAll*100):0;
+    return `<i style="width:${w}%; background:${s.color}"></i>`;
+  }).join("");
+}
+
+/* ============================================================
+   QUESTION BANK — NEET-level MCQs (NCERT-aligned)
+   ============================================================ */
+const C={Physics:"var(--physics)",Chemistry:"var(--chem)",Biology:"var(--bio)"};
+const QUESTIONS=[
+  /* ===================== PHYSICS (20) ===================== */
+  {sub:"Physics",topic:"Kinematics",q:"A body's velocity rises from 10 m/s to 20 m/s in 2 s under uniform acceleration. The acceleration is:",o:["2.5 m/s²","5 m/s²","10 m/s²","15 m/s²"],a:1,e:"<b>Concept:</b> uniform acceleration → a = (v − u)/t.<br>u = 10 m/s, v = 20 m/s, t = 2 s.<br>a = (20 − 10)/2 = <b>5 m/s²</b>."},
+  {sub:"Physics",topic:"Current Electricity",q:"Two resistors of 3 Ω and 6 Ω are connected in parallel. The equivalent resistance is:",o:["9 Ω","4.5 Ω","2 Ω","1 Ω"],a:2,e:"<b>Concept:</b> parallel → 1/R = 1/R₁ + 1/R₂.<br>1/R = 1/3 + 1/6 = 2/6 + 1/6 = 3/6 = 1/2.<br>R = <b>2 Ω</b> (parallel resistance is always less than the smallest)."},
+  {sub:"Physics",topic:"Units & Dimensions",q:"The dimensional formula of Planck's constant (h) is:",o:["[M L² T⁻¹]","[M L T⁻²]","[M L² T⁻²]","[M L⁻¹ T⁻¹]"],a:0,e:"<b>Concept:</b> E = hν, so h = E/ν.<br>Energy E = [M L² T⁻²], frequency ν = [T⁻¹].<br>h = [M L² T⁻²] / [T⁻¹] = <b>[M L² T⁻¹]</b>."},
+  {sub:"Physics",topic:"Kinematics",q:"A car starts from rest and accelerates uniformly at 2 m/s² for 5 s. Its final velocity is:",o:["5 m/s","10 m/s","20 m/s","25 m/s"],a:1,e:"<b>Concept:</b> v = u + at, starting from rest u = 0.<br>v = 0 + 2 × 5 = <b>10 m/s</b>."},
+  {sub:"Physics",topic:"Work, Energy & Power",q:"The work done by a force acting perpendicular to the direction of displacement is:",o:["Maximum","Equal to F·d","Zero","Negative"],a:2,e:"<b>Concept:</b> W = F·d·cosθ.<br>When force ⟂ displacement, θ = 90° and cos 90° = 0.<br>So W = <b>zero</b> (e.g. centripetal force does no work)."},
+  {sub:"Physics",topic:"Gravitation",q:"The approximate escape velocity from the surface of the Earth is:",o:["7.9 km/s","9.8 km/s","11.2 km/s","15.0 km/s"],a:2,e:"<b>Concept:</b> escape velocity vₑ = √(2gR).<br>With g ≈ 9.8 m/s² and R ≈ 6.4 × 10⁶ m, vₑ ≈ <b>11.2 km/s</b>. (7.9 km/s is the orbital velocity.)"},
+  {sub:"Physics",topic:"Units & Dimensions",q:"The SI unit of electric charge is the:",o:["Ampere","Volt","Coulomb","Ohm"],a:2,e:"<b>Concept:</b> charge = current × time.<br>1 coulomb = 1 ampere × 1 second. So the SI unit of charge is the <b>coulomb</b> (C)."},
+  {sub:"Physics",topic:"Optics",q:"The focal length of a plane mirror is:",o:["Zero","Equal to its radius","Infinity","Half the object distance"],a:2,e:"<b>Concept:</b> f = R/2 for a spherical mirror.<br>A plane mirror is flat, so its radius of curvature R → ∞, giving f = <b>infinity</b>."},
+  {sub:"Physics",topic:"Kinematics",q:"A ball is thrown vertically upward with 20 m/s (g = 10 m/s²). The maximum height reached is:",o:["10 m","20 m","40 m","80 m"],a:1,e:"<b>Concept:</b> at max height v = 0, use v² = u² − 2gh.<br>0 = 20² − 2(10)h → h = 400/20 = <b>20 m</b>."},
+  {sub:"Physics",topic:"Projectile Motion",q:"For a given speed, a projectile has maximum horizontal range at a launch angle of:",o:["30°","45°","60°","90°"],a:1,e:"<b>Concept:</b> R = (u² sin2θ)/g, maximum when sin2θ = 1.<br>sin2θ = 1 ⇒ 2θ = 90° ⇒ θ = <b>45°</b>."},
+  {sub:"Physics",topic:"Laws of Motion",q:"The net force needed to give a 2 kg body an acceleration of 3 m/s² is:",o:["1.5 N","5 N","6 N","9 N"],a:2,e:"<b>Concept:</b> Newton's second law, F = ma.<br>F = 2 × 3 = <b>6 N</b>."},
+  {sub:"Physics",topic:"Laws of Motion",q:"The SI unit of linear momentum is:",o:["kg·m/s","kg·m/s²","N·s²","kg/m"],a:0,e:"<b>Concept:</b> momentum p = mv = mass × velocity.<br>Unit = kg × m/s = <b>kg·m/s</b> (equivalently N·s)."},
+  {sub:"Physics",topic:"Oscillations",q:"The time period of a simple pendulum does NOT depend on:",o:["Length of the pendulum","Acceleration due to gravity","Mass of the bob","All of these"],a:2,e:"<b>Concept:</b> T = 2π√(L/g).<br>Only L and g appear — there is no mass term, so T is independent of the <b>mass of the bob</b>."},
+  {sub:"Physics",topic:"Current Electricity",q:"A 12 V battery is connected across a 4 Ω resistor. The current flowing is:",o:["0.33 A","3 A","8 A","48 A"],a:1,e:"<b>Concept:</b> Ohm's law, V = IR ⇒ I = V/R.<br>I = 12/4 = <b>3 A</b>."},
+  {sub:"Physics",topic:"Current Electricity",q:"An appliance draws 0.5 A at 220 V. Its power consumption is:",o:["44 W","110 W","220 W","440 W"],a:1,e:"<b>Concept:</b> P = V × I.<br>P = 220 × 0.5 = <b>110 W</b>."},
+  {sub:"Physics",topic:"Optics",q:"A converging lens has a focal length of 50 cm. Its power is:",o:["+0.5 D","+2 D","+5 D","+50 D"],a:1,e:"<b>Concept:</b> power P = 1/f, with f in metres.<br>f = 50 cm = 0.5 m ⇒ P = 1/0.5 = <b>+2 D</b> (dioptre)."},
+  {sub:"Physics",topic:"Optics",q:"The speed of light in a medium of refractive index 1.5 is (c = 3 × 10⁸ m/s):",o:["1.5 × 10⁸ m/s","2 × 10⁸ m/s","3 × 10⁸ m/s","4.5 × 10⁸ m/s"],a:1,e:"<b>Concept:</b> n = c/v ⇒ v = c/n.<br>v = (3 × 10⁸)/1.5 = <b>2 × 10⁸ m/s</b>."},
+  {sub:"Physics",topic:"Electrostatics",q:"The energy stored in a capacitor of capacitance C charged to voltage V is:",o:["CV","CV²","½CV²","½CV"],a:2,e:"<b>Concept:</b> energy U = ½ × charge × voltage = ½QV, and Q = CV.<br>So U = <b>½CV²</b>."},
+  {sub:"Physics",topic:"Thermodynamics",q:"The SI unit of specific heat capacity is:",o:["J","J/K","J kg⁻¹ K⁻¹","J kg⁻¹"],a:2,e:"<b>Concept:</b> Q = m c ΔT ⇒ c = Q/(m ΔT).<br>Unit = J / (kg·K) = <b>J kg⁻¹ K⁻¹</b>."},
+  {sub:"Physics",topic:"Gravitation",q:"On Earth (g = 10 m/s²), the weight of a body of mass 10 kg is:",o:["1 N","10 N","100 N","1000 N"],a:2,e:"<b>Concept:</b> weight W = mg.<br>W = 10 × 10 = <b>100 N</b> (weight is a force, mass is 10 kg)."},
+
+  /* ===================== CHEMISTRY (20) ===================== */
+  {sub:"Chemistry",topic:"Mole Concept",q:"The number of moles in 88 g of CO₂ (molar mass = 44 g/mol) is:",o:["1 mol","2 mol","4 mol","0.5 mol"],a:1,e:"<b>Concept:</b> moles = given mass / molar mass.<br>n = 88/44 = <b>2 mol</b>."},
+  {sub:"Chemistry",topic:"Equilibrium (pH)",q:"The pH of a 0.001 M HCl solution is:",o:["1","2","3","11"],a:2,e:"<b>Concept:</b> HCl is a strong acid, fully dissociated, so [H⁺] = 0.001 = 10⁻³ M.<br>pH = −log[H⁺] = −log(10⁻³) = <b>3</b>."},
+  {sub:"Chemistry",topic:"Periodicity",q:"Among Na, Mg, Al and Si, the element with the highest first ionisation enthalpy is:",o:["Na","Mg","Al","Si"],a:3,e:"<b>Concept:</b> ionisation enthalpy generally increases across a period (left → right).<br>Order Na < Al < Mg < Si → <b>Si</b> is highest here."},
+  {sub:"Chemistry",topic:"Mole Concept",q:"The number of particles in one mole of a substance (Avogadro's number) is about:",o:["6.022 × 10²³","3.011 × 10²³","1.6 × 10⁻¹⁹","9.1 × 10³¹"],a:0,e:"<b>Concept:</b> 1 mole always contains Avogadro's number of particles.<br>Nₐ ≈ <b>6.022 × 10²³</b> particles per mole."},
+  {sub:"Chemistry",topic:"Periodicity",q:"The most electronegative element in the periodic table is:",o:["Oxygen","Chlorine","Fluorine","Nitrogen"],a:2,e:"<b>Concept:</b> electronegativity increases up and across; the top-right (excluding noble gases) is highest.<br><b>Fluorine</b> has the maximum value (3.98, Pauling scale)."},
+  {sub:"Chemistry",topic:"Redox",q:"The oxidation state of sulphur in H₂SO₄ is:",o:["+2","+4","+6","−2"],a:2,e:"<b>Concept:</b> sum of oxidation states = 0.<br>H = +1 (×2 = +2), O = −2 (×4 = −8). 2 + S − 8 = 0 ⇒ S = <b>+6</b>."},
+  {sub:"Chemistry",topic:"Periodicity",q:"Which of the following is a noble (inert) gas?",o:["Nitrogen","Argon","Chlorine","Hydrogen"],a:1,e:"<b>Concept:</b> noble gases form Group 18 with a complete octet.<br><b>Argon</b> (Ar) is a noble gas; the others are not."},
+  {sub:"Chemistry",topic:"Organic Nomenclature",q:"The IUPAC name of CH₃COOH is:",o:["Methanoic acid","Ethanoic acid","Propanoic acid","Ethanol"],a:1,e:"<b>Concept:</b> count carbons + identify the –COOH (carboxylic acid) group.<br>2 carbons + –COOH → <b>ethanoic acid</b> (common name: acetic acid)."},
+  {sub:"Chemistry",topic:"Mole Concept",q:"The number of moles in 80 g of NaOH (molar mass = 40 g/mol) is:",o:["0.5 mol","1 mol","2 mol","4 mol"],a:2,e:"<b>Concept:</b> moles = mass / molar mass.<br>n = 80/40 = <b>2 mol</b>."},
+  {sub:"Chemistry",topic:"Atomic Structure",q:"The atomic number of carbon is:",o:["4","6","8","12"],a:1,e:"<b>Concept:</b> atomic number = number of protons.<br>Carbon has <b>6</b> protons (mass number 12 = 6 protons + 6 neutrons)."},
+  {sub:"Chemistry",topic:"Atomic Structure",q:"The electronic configuration of a sodium atom (Z = 11) is:",o:["2, 8, 1","2, 8, 8","2, 8","8, 2, 1"],a:0,e:"<b>Concept:</b> fill shells 2, 8, 8…<br>11 electrons → 2 (K) + 8 (L) + 1 (M) = <b>2, 8, 1</b>."},
+  {sub:"Chemistry",topic:"Chemical Bonding",q:"The shape of a water (H₂O) molecule is:",o:["Linear","Bent (angular)","Trigonal planar","Tetrahedral"],a:1,e:"<b>Concept:</b> oxygen is sp³ with 2 bond pairs + 2 lone pairs.<br>Lone-pair repulsion pushes the H atoms down, giving a <b>bent (angular)</b> shape (~104.5°)."},
+  {sub:"Chemistry",topic:"Periodicity",q:"The elements of Group 1 of the periodic table are known as:",o:["Halogens","Noble gases","Alkali metals","Alkaline earth metals"],a:2,e:"<b>Concept:</b> Group 1 (Li, Na, K…) are highly reactive metals forming alkalis.<br>They are the <b>alkali metals</b>. (Group 2 = alkaline earth, Group 17 = halogens.)"},
+  {sub:"Chemistry",topic:"Gaseous State",q:"The volume occupied by 1 mole of any ideal gas at STP is approximately:",o:["1 L","11.2 L","22.4 L","44.8 L"],a:2,e:"<b>Concept:</b> molar volume at STP is the same for all ideal gases.<br>1 mole occupies <b>22.4 L</b> at STP."},
+  {sub:"Chemistry",topic:"Chemical Bonding",q:"The hybridisation of carbon in methane (CH₄) is:",o:["sp","sp²","sp³","sp³d"],a:2,e:"<b>Concept:</b> carbon forms 4 single bonds with 4 H atoms (tetrahedral).<br>4 σ-bonds, no lone pairs → <b>sp³</b> hybridisation (109.5°)."},
+  {sub:"Chemistry",topic:"Equilibrium (pH)",q:"The pH of pure water at 25 °C is:",o:["0","7","10","14"],a:1,e:"<b>Concept:</b> in pure (neutral) water [H⁺] = [OH⁻] = 10⁻⁷ M.<br>pH = −log(10⁻⁷) = <b>7</b> (neutral)."},
+  {sub:"Chemistry",topic:"Chemical Kinetics",q:"A catalyst increases the rate of a reaction mainly by:",o:["Increasing the temperature","Lowering the activation energy","Shifting the equilibrium","Adding more reactant"],a:1,e:"<b>Concept:</b> a catalyst offers an alternative path with a lower energy barrier.<br>It <b>lowers the activation energy</b>, so more molecules can react. It does not change the equilibrium position."},
+  {sub:"Chemistry",topic:"Atomic Structure",q:"Isotopes of an element have the same:",o:["Mass number","Number of neutrons","Atomic number","Number of nucleons"],a:2,e:"<b>Concept:</b> isotopes = same element, different mass.<br>They have the same <b>atomic number</b> (protons) but different numbers of neutrons (e.g. ¹²C and ¹⁴C)."},
+  {sub:"Chemistry",topic:"Atomic Structure",q:"A neutral atom with atomic number 17 has how many electrons?",o:["8","16","17","18"],a:2,e:"<b>Concept:</b> in a neutral atom, electrons = protons = atomic number.<br>Z = 17 ⇒ <b>17 electrons</b> (this is chlorine)."},
+  {sub:"Chemistry",topic:"Acids & Bases",q:"Which of the following is a strong acid?",o:["CH₃COOH","H₂CO₃","HCl","H₃PO₄"],a:2,e:"<b>Concept:</b> strong acids dissociate completely in water.<br><b>HCl</b> is a strong acid; the others (acetic, carbonic, phosphoric) are weak and only partly dissociate."},
+
+  /* ===================== BIOLOGY (20) ===================== */
+  {sub:"Biology",topic:"Reproduction in Plants",q:"Double fertilisation is a characteristic feature of:",o:["Gymnosperms","Angiosperms","Bryophytes","Pteridophytes"],a:1,e:"<b>Concept:</b> two male gametes are involved — one fuses with the egg (zygote), the other with the polar nuclei (endosperm).<br>This is unique to <b>angiosperms</b> (flowering plants)."},
+  {sub:"Biology",topic:"Photosynthesis",q:"The light-dependent reactions of photosynthesis occur in the:",o:["Stroma","Thylakoid membranes","Cytoplasm","Mitochondria"],a:1,e:"<b>Concept:</b> chlorophyll and the electron-transport machinery sit on the thylakoids.<br>Light reactions occur on the <b>thylakoid membranes</b>; the dark reactions (Calvin cycle) occur in the stroma."},
+  {sub:"Biology",topic:"Excretion",q:"The structural and functional unit of the kidney is the:",o:["Neuron","Nephron","Alveolus","Glomerulus"],a:1,e:"<b>Concept:</b> each kidney has about a million filtering units.<br>The <b>nephron</b> is the functional unit; the glomerulus is only its filtering capillary tuft."},
+  {sub:"Biology",topic:"Body Fluids",q:"Blood clotting is primarily aided by which cell fragments?",o:["Erythrocytes","Leucocytes","Platelets","Lymphocytes"],a:2,e:"<b>Concept:</b> on injury, these release factors that start the clotting cascade (fibrin formation).<br><b>Platelets</b> (thrombocytes) are responsible for clotting."},
+  {sub:"Biology",topic:"Cell & Inheritance",q:"A normal human somatic (body) cell contains how many chromosomes?",o:["23","44","46","48"],a:2,e:"<b>Concept:</b> humans are diploid (2n).<br>23 pairs = <b>46</b> chromosomes per somatic cell (gametes have 23)."},
+  {sub:"Biology",topic:"Molecular Basis of Inheritance",q:"In most living organisms, the genetic material is:",o:["RNA","DNA","Protein","Lipid"],a:1,e:"<b>Concept:</b> genetic information is stored in nucleic acids.<br><b>DNA</b> is the genetic material in most organisms; only some viruses use RNA."},
+  {sub:"Biology",topic:"Cell Biology",q:"Which organelle is known as the 'powerhouse of the cell'?",o:["Ribosome","Nucleus","Mitochondria","Golgi body"],a:2,e:"<b>Concept:</b> ATP (cellular energy) is generated here via aerobic respiration.<br><b>Mitochondria</b> are the powerhouses of the cell."},
+  {sub:"Biology",topic:"Digestion",q:"The largest gland in the human body is the:",o:["Pancreas","Thyroid","Liver","Salivary gland"],a:2,e:"<b>Concept:</b> it produces bile and performs many metabolic roles.<br>The <b>liver</b> is the largest gland (and largest internal organ)."},
+  {sub:"Biology",topic:"Cell Biology",q:"A cell wall is present in which of the following?",o:["Animal cells only","Plant cells","Red blood cells","Nerve cells"],a:1,e:"<b>Concept:</b> a rigid cellulose cell wall outside the membrane gives shape and support.<br>It is present in <b>plant cells</b>; animal cells have only a plasma membrane."},
+  {sub:"Biology",topic:"Respiration",q:"In which part of the cell does the Krebs cycle (citric acid cycle) take place?",o:["Cytoplasm","Mitochondrial matrix","Nucleus","Ribosome"],a:1,e:"<b>Concept:</b> glycolysis is in the cytoplasm, but the Krebs cycle is inside the mitochondria.<br>It occurs in the <b>mitochondrial matrix</b>."},
+  {sub:"Biology",topic:"Genetics",q:"The 'Father of Genetics', who worked on pea plants, is:",o:["Charles Darwin","Gregor Mendel","Louis Pasteur","Robert Hooke"],a:1,e:"<b>Concept:</b> his breeding experiments on garden pea gave the laws of inheritance.<br><b>Gregor Mendel</b> is called the Father of Genetics."},
+  {sub:"Biology",topic:"Body Fluids",q:"A person with blood group O negative is considered the universal:",o:["Recipient","Donor","Acceptor","Carrier"],a:1,e:"<b>Concept:</b> O⁻ red cells have no A, B or Rh antigens, so they don't trigger a reaction in any recipient.<br>O negative is the universal <b>donor</b> (AB⁺ is the universal recipient)."},
+  {sub:"Biology",topic:"Chemical Coordination",q:"Insulin, which lowers blood glucose, is secreted by the:",o:["Liver","Pancreas","Thyroid","Adrenal gland"],a:1,e:"<b>Concept:</b> the β-cells of the islets of Langerhans secrete insulin.<br>It is produced by the <b>pancreas</b>; its deficiency causes diabetes mellitus."},
+  {sub:"Biology",topic:"Neural Control",q:"The structural and functional unit of the nervous system is the:",o:["Nephron","Neuron","Axon","Synapse"],a:1,e:"<b>Concept:</b> it carries electrical impulses across the body.<br>The <b>neuron</b> (nerve cell) is the functional unit; the axon and synapse are only its parts."},
+  {sub:"Biology",topic:"Transport in Plants",q:"In plants, water and minerals are transported by the:",o:["Phloem","Xylem","Cambium","Cortex"],a:1,e:"<b>Concept:</b> two conducting tissues — xylem (water up) and phloem (food).<br><b>Xylem</b> transports water and minerals from roots to leaves; phloem transports food."},
+  {sub:"Biology",topic:"Digestion",q:"Bile, which helps in the digestion of fats, is produced by the:",o:["Gall bladder","Pancreas","Liver","Stomach"],a:2,e:"<b>Concept:</b> bile emulsifies fats into small droplets.<br>It is <b>produced by the liver</b> and stored in the gall bladder."},
+  {sub:"Biology",topic:"Human Health & Disease",q:"Malaria is caused by which organism?",o:["Bacteria","Plasmodium","Virus","Fungus"],a:1,e:"<b>Concept:</b> a protozoan parasite spread by the female Anopheles mosquito.<br>Malaria is caused by <b>Plasmodium</b> (e.g. P. vivax, P. falciparum)."},
+  {sub:"Biology",topic:"Molecular Basis of Inheritance",q:"In a DNA molecule, adenine (A) pairs with:",o:["Guanine","Cytosine","Thymine","Uracil"],a:2,e:"<b>Concept:</b> complementary base pairing (Chargaff's rule).<br>A pairs with <b>thymine</b> (T) by 2 H-bonds; G pairs with C. (Uracil replaces T only in RNA.)"},
+  {sub:"Biology",topic:"Ecosystem",q:"In an ecosystem, green plants are classified as:",o:["Decomposers","Consumers","Producers","Predators"],a:2,e:"<b>Concept:</b> they synthesise their own food by photosynthesis (autotrophs).<br>Green plants are the <b>producers</b>, the base of every food chain."},
+  {sub:"Biology",topic:"Cell Biology",q:"The site of protein synthesis in a cell is the:",o:["Mitochondria","Ribosome","Lysosome","Nucleolus"],a:1,e:"<b>Concept:</b> ribosomes read mRNA and join amino acids into proteins (translation).<br>Protein synthesis occurs at the <b>ribosome</b>."},
+];
+
+/* mixed mock papers built from the pool — original, NEET-pattern (NOT real previous-year papers) */
+const QIDX={Physics:[],Chemistry:[],Biology:[]};
+QUESTIONS.forEach((q,i)=>QIDX[q.sub].push(i));
+function buildMock(pStart,bStart){
+  return [].concat(QIDX.Physics.slice(pStart,pStart+7), QIDX.Chemistry.slice(pStart,pStart+7), QIDX.Biology.slice(bStart,bStart+6));
+}
+const MOCKS=[
+  {name:"Mock 1",idx:buildMock(0,0)},
+  {name:"Mock 2",idx:buildMock(7,6)},
+  {name:"Mock 3",idx:buildMock(14,12)},
+];
+
+let currentView={type:"subject",val:"All"};
+let answers={}, graded=false;
+let mockInt=null, mockLeft=0;
+
+function viewLabel(){ return currentView.type==="subject" ? currentView.val : MOCKS[currentView.i].name; }
+function visibleIndices(){
+  if(currentView.type==="mock") return MOCKS[currentView.i].idx;
+  const v=currentView.val;
+  return QUESTIONS.map((_,i)=>i).filter(i=>v==="All"||QUESTIONS[i].sub===v);
+}
+
+function showMockTimer(){
+  const m=Math.floor(mockLeft/60), s=mockLeft%60;
+  const el=document.getElementById("mockTime");
+  if(el) el.textContent=`${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function startMockTimer(mins){
+  clearInterval(mockInt); mockLeft=mins*60;
+  const box=document.getElementById("mockTimer");
+  box.style.display="flex"; showMockTimer();
+  mockInt=setInterval(()=>{
+    mockLeft--; showMockTimer();
+    if(mockLeft<=0){ clearInterval(mockInt); if(!graded) gradeQuiz(); }
+  },1000);
+}
+function stopMockTimer(){ clearInterval(mockInt); }
+
+function renderFilters(){
+  const subs=["All","Physics","Chemistry","Biology"];
+  const bar=document.getElementById("filterBar");
+  const subBtns=subs.map(s=>{
+    const n=s==="All"?QUESTIONS.length:QUESTIONS.filter(q=>q.sub===s).length;
+    const on=currentView.type==="subject"&&currentView.val===s;
+    return `<button class="filt" data-type="subject" data-val="${s}" aria-pressed="${on}">${s} <span style="opacity:.6">${n}</span></button>`;
+  }).join("");
+  const mockBtns=MOCKS.map((m,i)=>{
+    const on=currentView.type==="mock"&&currentView.i===i;
+    return `<button class="filt" data-type="mock" data-i="${i}" aria-pressed="${on}" style="border-style:dashed;">📝 ${m.name} <span style="opacity:.6">${m.idx.length}Q · ${m.idx.length}m</span></button>`;
+  }).join("");
+  bar.innerHTML=subBtns+`<span style="flex-basis:100%;height:0"></span>`+mockBtns;
+  bar.querySelectorAll(".filt").forEach(b=>b.addEventListener("click",()=>{
+    if(b.dataset.type==="subject"){
+      currentView={type:"subject",val:b.dataset.val};
+      stopMockTimer(); document.getElementById("mockTimer").style.display="none";
+      renderFilters(); renderQuiz();
+    } else {
+      currentView={type:"mock",i:+b.dataset.i};
+      renderFilters(); renderQuiz();
+      startMockTimer(MOCKS[currentView.i].idx.length);
+    }
+  }));
+}
+
+function renderQuiz(){
+  answers={}; graded=false;
+  const list=document.getElementById("quizList"); const L=["A","B","C","D"]; let shown=0;
+  list.innerHTML=visibleIndices().map(qi=>{
+    const item=QUESTIONS[qi]; shown++;
+    const opts=item.o.map((opt,oi)=>`<button class="opt" data-q="${qi}" data-o="${oi}" aria-pressed="false"><span class="bub">${L[oi]}</span><span>${opt}</span></button>`).join("");
+    return `<div class="q" data-q="${qi}"><div class="qnum">Q${shown} <span class="qsub" style="background:${C[item.sub]}">${item.sub}</span> <span style="color:var(--muted)">· ${item.topic}</span></div>
+      <div class="qtext">${item.q}</div><div class="opts">${opts}</div>
+      <div class="explain" id="exp-${qi}"><b style="color:var(--honey-deep)">Solution.</b> ${item.e}</div></div>`;
+  }).join("");
+  list.querySelectorAll(".opt").forEach(btn=>btn.addEventListener("click",()=>{
+    if(graded)return; const q=+btn.dataset.q, o=+btn.dataset.o;
+    document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed","false"));
+    btn.setAttribute("aria-pressed","true"); answers[q]=o;
+  }));
+  document.getElementById("result").classList.remove("show");
+  document.getElementById("result").innerHTML=""; showBest();
+}
+
+function gradeQuiz(){
+  if(graded)return; graded=true; stopMockTimer();
+  const idxs=visibleIndices(); let correct=0,wrong=0,skipped=0;
+  idxs.forEach(qi=>{
+    const item=QUESTIONS[qi], chosen=answers[qi];
+    document.getElementById("exp-"+qi).classList.add("show");
+    if(chosen===undefined)skipped++; else if(chosen===item.a)correct++; else wrong++;
+    document.querySelectorAll(`.opt[data-q="${qi}"]`).forEach(b=>{
+      const oi=+b.dataset.o;
+      if(oi===item.a)b.classList.add("correct");
+      if(chosen===oi&&chosen!==item.a)b.classList.add("wrong");
+      b.style.pointerEvents="none";
+    });
+  });
+  const score=correct*4-wrong, max=idxs.length*4;
+  const key="rr_best_"+viewLabel(), best=j.get(key,-999);
+  if(score>best)j.set(key,score);
+  const res=document.getElementById("result");
+  res.innerHTML=`<div class="scorebig">${score}<span style="font-size:20px;color:var(--muted)">/${max}</span></div>
+    <div class="smeta"><b style="color:var(--ok)">${correct}</b> correct &nbsp;·&nbsp; <b style="color:var(--urgent)">${wrong}</b> wrong &nbsp;·&nbsp; ${skipped} skipped<br>
+    ${score===max?"Clean sheet — that's the standard. 🔥":score>=max*0.6?"Solid attempt. Read the solutions below.":"Read every solution below, then re-attempt."}</div>`;
+  res.classList.add("show"); showBest(); updateDashboard();
+  res.scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+function showBest(){
+  const max=visibleIndices().length*4;
+  const best=j.get("rr_best_"+viewLabel(),null);
+  document.getElementById("bestScore").innerHTML=best===null?"":`Best (${viewLabel()}): <b style="color:var(--ink)">${best}</b>/${max}`;
+}
+
+/* ============================================================
+   COUNTDOWN
+   ============================================================ */
+function nextDefaultNeet(){
+  const now=new Date(); const y=now.getFullYear();
+  const fs=yr=>{const d=new Date(yr,4,1); d.setDate(1+((7-d.getDay())%7)); d.setHours(9,0,0,0); return d;};
+  let d=fs(y); if(d<now)d=fs(y+1); return d;
+}
+let examTarget=j.get("rr_examdate",null); examTarget=examTarget?new Date(examTarget):nextDefaultNeet();
+const examInput=document.getElementById("examDate");
+examInput.value=examTarget.toISOString().slice(0,10);
+examInput.addEventListener("change",()=>{ if(!examInput.value)return; examTarget=new Date(examInput.value+"T09:00:00"); j.set("rr_examdate",examTarget.toISOString()); tickCountdown(); });
+
+let lastDays=null;
+function daysToExam(){ return Math.max(0,Math.ceil((examTarget-new Date())/86400000)); }
+function tickCountdown(){
+  const now=new Date(); let diff=examTarget-now;
+  const top=document.getElementById("topcount");
+  if(diff<=0){ top.innerHTML="<b>Exam day — all the best</b>"; if(lastDays!==0){lastDays=0; updateDashboard();} return; }
+  const day=86400000; const days=Math.floor(diff/day);
+  top.innerHTML=`<b>${days}</b> days to NEET`;
+  if(days!==lastDays){ lastDays=days; updateDashboard(); }
+}
+
+/* ============================================================
+   LIVE HERO DASHBOARD (reads the same state)
+   ============================================================ */
+function updateDashboard(){
+  // days
+  document.getElementById("dDays").textContent=daysToExam();
+  // syllabus overall + per subject
+  let totalDone=0,totalAll=0; const perSub=[];
+  SUBJECTS.forEach(s=>{
+    const done=s.chapters.filter((_,i)=>doneState[`${s.key}-${i}`]).length;
+    totalDone+=done; totalAll+=s.chapters.length;
+    perSub.push({name:s.name,color:s.color,pct:Math.round(done/s.chapters.length*100)});
+  });
+  const opct=totalAll?Math.round(totalDone/totalAll*100):0;
+  document.getElementById("dRing").innerHTML=ringSVG("var(--honey)",opct,64,6)+`<span class="pct">${opct}%</span>`;
+  document.getElementById("dChaps").textContent=`${totalDone} / ${totalAll}`;
+  document.getElementById("dSubj").innerHTML=perSub.map(p=>`
+    <div class="row"><span class="nm">${p.name}</span>
+      <span class="track"><i style="width:${p.pct}%; background:${p.color}"></i></span>
+      <span class="vv">${p.pct}%</span></div>`).join("");
+  // best score (across any subject filter saved)
+  const scan=[{k:"All",max:QUESTIONS.length*4},{k:"Physics",max:QUESTIONS.filter(q=>q.sub==="Physics").length*4},{k:"Chemistry",max:QUESTIONS.filter(q=>q.sub==="Chemistry").length*4},{k:"Biology",max:QUESTIONS.filter(q=>q.sub==="Biology").length*4}];
+  MOCKS.forEach(m=>scan.push({k:m.name,max:m.idx.length*4}));
+  let best=null,bestMax=0;
+  scan.forEach(o=>{ const v=j.get("rr_best_"+o.k,null); if(v!==null&&(best===null||v>best)){best=v; bestMax=o.max;} });
+  document.getElementById("dBest").innerHTML = best===null?'—':`${best}<small>/${bestMax}</small>`;
+  // sessions
+  const sess=j.get("rr_sessions_"+new Date().toDateString(),0);
+  document.getElementById("dSess").textContent=sess;
+  // toast
+  const t=document.getElementById("dToast");
+  if(totalDone===0) t.textContent="Start mapping your syllabus";
+  else if(opct===100) t.textContent="Syllabus complete — revise & test 🔥";
+  else t.textContent=`${totalDone} chapters mapped · keep going`;
+}
+
+/* ============================================================
+   TABS
+   ============================================================ */
+function selectTab(name){
+  document.querySelectorAll(".tab").forEach(t=>t.setAttribute("aria-selected", t.dataset.panel===name?"true":"false"));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active", p.id===name));
+}
+document.querySelectorAll(".tab").forEach(tab=>tab.addEventListener("click",()=>selectTab(tab.dataset.panel)));
+document.getElementById("ctaPractise").addEventListener("click",()=>{
+  selectTab("practice");
+  document.querySelector(".tabsrow").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+/* ============================================================
+   TIMER
+   ============================================================ */
+const TC=2*Math.PI*104;
+let tMode=25,tTotal=25*60,tLeft=25*60,tRunning=false,tInt=null;
+let sessions=j.get("rr_sessions_"+new Date().toDateString(),0);
+document.getElementById("sessionCount").textContent=sessions;
+function drawTimer(){
+  document.getElementById("ttime").textContent=`${String(Math.floor(tLeft/60)).padStart(2,"0")}:${String(tLeft%60).padStart(2,"0")}`;
+  document.getElementById("tprog").style.strokeDashoffset=(TC*(1-(tTotal?tLeft/tTotal:0))).toFixed(1);
+}
+function setMode(min,color){ tMode=min; tTotal=min*60; tLeft=min*60; stopTimer(); document.getElementById("tprog").style.stroke=color; drawTimer(); }
+function startTimer(){
+  if(tRunning)return; tRunning=true; document.getElementById("tStart").textContent="Pause";
+  tInt=setInterval(()=>{ tLeft--; drawTimer();
+    if(tLeft<=0){ stopTimer();
+      if(tMode>=25){ sessions++; j.set("rr_sessions_"+new Date().toDateString(),sessions); document.getElementById("sessionCount").textContent=sessions; updateDashboard(); }
+      tLeft=tTotal; drawTimer();
+    }},1000);
+}
+function stopTimer(){ tRunning=false; clearInterval(tInt); document.getElementById("tStart").textContent="Start"; }
+document.getElementById("tStart").addEventListener("click",()=>tRunning?stopTimer():startTimer());
+document.getElementById("tReset").addEventListener("click",()=>{ stopTimer(); tLeft=tTotal; drawTimer(); });
+document.querySelectorAll("#timerMode button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#timerMode button").forEach(x=>x.setAttribute("aria-selected","false"));
+  b.setAttribute("aria-selected","true");
+  const min=+b.dataset.min, color=min<=5?"var(--bio)":(min>=50?"var(--chem)":"var(--honey)");
+  setMode(min,color);
+}));
+document.getElementById("submitQuiz").addEventListener("click",gradeQuiz);
+document.getElementById("resetQuiz").addEventListener("click",renderQuiz);
+
+/* init */
+renderSyllabus(); renderFilters(); renderQuiz();
+tickCountdown(); setInterval(tickCountdown,1000); drawTimer(); updateDashboard();
+</script>
+</body>
+</html>
