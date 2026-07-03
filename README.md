@@ -49,7 +49,7 @@ Actual previous-year papers are the property of the NTA and are released on the 
 
 ## 👩‍💻 Author
 
-Built by **[Your Name]** · [LinkedIn](https://www.linkedin.com/in/your-profile)
+Built by **[Poonam nauroji]** · [www.linkedin.com/in/poonam-nauroji)
 
 ## 📄 License
 
